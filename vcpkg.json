@@ -1,0 +1,8 @@
+{
+  "name": "wch-ble-analyzer-pro",
+  "version-string": "1.0.0",
+  "description": "Cross-platform capture tool for the WCH BLE Analyzer Pro",
+  "dependencies": [
+    "libusb"
+  ]
+}

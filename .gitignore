@@ -1,0 +1,11 @@
+/BLE-Analyzer-pro-linux-capture/
+/build/
+/out/
+/.cache/
+/.DS_Store
+*.o
+*.obj
+*.exe
+*.pcap
+wch_capture
+/tests/test_decoder
