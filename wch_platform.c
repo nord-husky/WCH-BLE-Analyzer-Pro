@@ -35,7 +35,7 @@ void wch_platform_wall_clock(uint32_t *seconds, uint32_t *microseconds)
     *microseconds = (uint32_t)((unix_ticks % UINT64_C(10000000)) / 10);
 #else
     struct timespec now;
-    if (clock_gettime(CLOCK_REALTIME, &now) != 0) {
+    if (timespec_get(&now, TIME_UTC) != TIME_UTC) {
         *seconds = (uint32_t)time(NULL);
         *microseconds = 0;
         return;

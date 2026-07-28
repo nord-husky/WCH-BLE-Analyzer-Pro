@@ -53,7 +53,7 @@ cmake --fresh --preset default
 
 ### Windows
 
-Install Visual Studio 2022 Build Tools (Desktop development with C++), CMake, and vcpkg. Set `VCPKG_ROOT` to the vcpkg directory, then run from PowerShell:
+Install Visual Studio or Visual Studio Build Tools with the **Desktop development with C++** workload, plus CMake and vcpkg. Set `VCPKG_ROOT` to the vcpkg directory, then run from PowerShell:
 
 ```powershell
 cmake --preset windows-vcpkg
