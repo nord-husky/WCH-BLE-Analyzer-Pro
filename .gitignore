@@ -1,5 +1,6 @@
 /BLE-Analyzer-pro-linux-capture/
 /build/
+/dist/
 /out/
 /.cache/
 /.DS_Store

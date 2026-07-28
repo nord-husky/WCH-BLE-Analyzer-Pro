@@ -97,6 +97,19 @@ Options:
 
 Press Ctrl+C to stop cleanly. Open the resulting file in Wireshark.
 
+## Releases
+
+Push an annotated version tag to build and publish a GitHub Release:
+
+```sh
+git tag -a v1.0.0 -m "WCH BLE Analyzer Pro v1.0.0"
+git push origin v1.0.0
+```
+
+The workflow first builds and tests Linux, macOS, and Windows. If every job
+succeeds, it publishes platform archives and `SHA256SUMS.txt` to the tagged
+GitHub Release. Ordinary branch pushes and pull requests only build and test.
+
 ## How it works
 
 Each MCU exposes vendor-specific bulk endpoints. The host sends the confirmed identify, configure, and scan sequence:

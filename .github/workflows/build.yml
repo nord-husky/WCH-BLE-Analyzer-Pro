@@ -4,6 +4,9 @@ on:
   push:
   pull_request:
 
+permissions:
+  contents: read
+
 jobs:
   build:
     strategy:
@@ -51,3 +54,80 @@ jobs:
       - name: Test (Windows)
         if: runner.os == 'Windows'
         run: ctest --preset windows-vcpkg
+
+      - name: Package release (Linux/macOS)
+        if: runner.os != 'Windows' && startsWith(github.ref, 'refs/tags/v')
+        shell: bash
+        run: |
+          package="wch-ble-analyzer-${GITHUB_REF_NAME}-${RUNNER_OS}-${RUNNER_ARCH}"
+          mkdir -p "dist/${package}"
+          cp build/wch_capture README.md "dist/${package}/"
+          if [[ "${RUNNER_OS}" == "Linux" ]]; then
+            cp 99-wch-ble-analyzer.rules "dist/${package}/"
+          fi
+          tar -C dist -czf "dist/${package}.tar.gz" "${package}"
+
+      - name: Package release (Windows)
+        if: runner.os == 'Windows' && startsWith(github.ref, 'refs/tags/v')
+        shell: pwsh
+        run: |
+          $package = "wch-ble-analyzer-$env:GITHUB_REF_NAME-$env:RUNNER_OS-$env:RUNNER_ARCH"
+          $packageDir = Join-Path "dist" $package
+          New-Item -ItemType Directory -Path $packageDir -Force | Out-Null
+          Copy-Item "build/Release/wch_capture.exe", "README.md" -Destination $packageDir
+
+          $libusbDll = Get-ChildItem -Path "build" -Filter "libusb-1.0.dll" -Recurse |
+            Where-Object { $_.FullName -notmatch '[\\/]debug[\\/]' } |
+            Select-Object -First 1
+          if (-not $libusbDll) {
+            throw "libusb-1.0.dll was not found in the vcpkg build output"
+          }
+          Copy-Item $libusbDll.FullName -Destination $packageDir
+          Compress-Archive -Path "$packageDir/*" -DestinationPath "dist/$package.zip"
+
+      - name: Upload release package
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-${{ runner.os }}-${{ runner.arch }}
+          path: |
+            dist/*.tar.gz
+            dist/*.zip
+          if-no-files-found: error
+
+  release:
+    name: Publish release
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - name: Download release packages
+        uses: actions/download-artifact@v5
+        with:
+          pattern: release-*
+          path: release-assets
+          merge-multiple: true
+
+      - name: Generate checksums
+        shell: bash
+        run: |
+          cd release-assets
+          sha256sum *.tar.gz *.zip > SHA256SUMS.txt
+
+      - name: Create or update GitHub release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          if gh release view "${GITHUB_REF_NAME}" >/dev/null 2>&1; then
+            gh release upload "${GITHUB_REF_NAME}" release-assets/* --clobber
+          else
+            gh release create "${GITHUB_REF_NAME}" release-assets/* \
+              --verify-tag \
+              --generate-notes \
+              --title "WCH BLE Analyzer Pro ${GITHUB_REF_NAME}"
+          fi
